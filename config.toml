@@ -1,0 +1,43 @@
+# Run configuration for the K-Means color quantization project.
+# Read by kmeans_quantization.ipynb, scripts/prepare_inputs.py --config and scripts/run_benchmarks.py --config.
+# After editing this file or adding images, rebuild the notebook:  python3 scripts/build_notebook.py
+
+[input]
+# Put your photos (jpg, png, bmp, tif, webp, ppm) in this folder.
+image_dir = "img"
+# Which files in image_dir to use. Empty list = every image in the folder.
+# Example: images = ["cat.jpg", "street.png"]
+images = ["image.png"]
+# "images"    = only your photos (falls back to synthetic if image_dir is empty)
+# "synthetic" = only generated test images
+# "both"      = your photos and synthetic images
+source = "images"
+# Every image is center-cropped to a square and resized to each of these sizes (pixels per side).
+sizes = [512, 1024, 2048, 4096]
+
+[demo]
+# Image shown in the step-by-step demo: a file name from image_dir, or "" for the first one.
+image = "image.png"
+size = 1024
+k = 8
+
+[benchmark]
+ks = [4, 8, 16, 32]
+iters = 20
+runs = 5            # timed runs per implementation (mean +- std reported)
+warmup = 1          # untimed runs before timing
+block = 256         # CUDA threads per block
+impl = "all"        # "all", "gpu", or a list like "cpu,naive,shared,soa"
+block_sizes = [64, 128, 256, 512, 1024]   # block-size experiment (step 9)
+
+[verify]
+min_label_match_pct = 99.9
+max_centroid_diff = 1.0
+
+[profile]
+enabled = true
+size = 4096
+k = 8
+
+[export]
+max_file_mb = 15    # files larger than this are not sent back from Colab
