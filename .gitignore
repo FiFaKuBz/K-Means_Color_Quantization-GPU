@@ -1,7 +1,14 @@
 build/
 data/
-results/
 .ipynb_checkpoints/
 __pycache__/
-*.pdf
-img/
+.DS_Store
+# course PDFs in the project root (report PDFs and figures are kept)
+/*.pdf
+report_overleaf.zip
+report/*.aux
+report/*.log
+report/*.out
+report/*.fdb_latexmk
+report/*.fls
+report/*.synctex.gz

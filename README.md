@@ -1,6 +1,8 @@
 # GPU-Accelerated K-Means Color Quantization for Images
 
-CPE 393 GPU Programming — final project. This program reduces an RGB image to K representative colors with K-Means. The assignment step runs on the GPU with CUDA, and every result is checked against a sequential C++ baseline.
+Final project for CPE 393 GPU Programming. This program reduces an RGB image to K representative colors with K-Means. The assignment step runs on the GPU with CUDA, and every result is checked against a sequential C++ baseline.
+
+Repository: https://github.com/FiFaKuBz/K-Means_Color_Quantization-GPU
 
 ## Team
 
@@ -131,6 +133,16 @@ This recreates `results/` locally: CSVs, logs, plots, the demo images as PNG, an
 
 - **total:** CPU total ÷ GPU total;
 - **compute:** CPU assignment-loop time ÷ GPU kernel time.
+
+## Report
+
+The IEEE-format report is in `report/main.tex`. Its figures and tables are generated from `results/`:
+
+```bash
+python3 scripts/make_report_assets.py
+```
+
+Compile it on Overleaf (upload `report/` as a zip, pdfLaTeX) or locally with `tectonic main.tex` (or `latexmk -pdf main.tex`) inside `report/`. A compiled copy is in `report/main.pdf`.
 
 ## Layout
 

@@ -12,7 +12,11 @@ images = ["image.png"]
 # "synthetic" = only generated test images
 # "both"      = your photos and synthetic images
 source = "images"
-# Every image is center-cropped to a square and resized to each of these sizes (pixels per side).
+# Each size S means "S x S pixels worth of work".
+#   crop = false: keep the whole image and its aspect ratio, resized to about S*S pixels
+#                 (a 461x665 photo at S=512 becomes 426x615).
+#   crop = true:  center-crop to a square, then resize to exactly S x S.
+crop = false
 sizes = [512, 1024, 2048, 4096]
 
 [demo]

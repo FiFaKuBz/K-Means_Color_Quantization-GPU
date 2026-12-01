@@ -9,6 +9,8 @@ Plots (PNG):
   runtime_vs_size.png      total time vs pixels for every implementation (log-log), one panel per K
   speedup_vs_size.png      speedup over sequential CPU (total and compute-only) vs image size
   speedup_vs_k.png         speedup vs K at the largest image size
+  runtime_vs_k.png         total time vs K (number of colors) at the largest image size
+  speedup_vs_k_all_sizes.png  GPU v2 speedup vs K, one line per image size
   optimization_steps.png   GPU kernel time per variant (naive -> const -> shared -> soa)
   time_breakdown.png       where GPU total time goes (H2D, kernels, per-iteration copies, D2H)
 """
@@ -21,6 +23,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
+import matplotlib.ticker  # noqa: E402
 import pandas as pd  # noqa: E402
 
 log = logging.getLogger("plot")
@@ -92,6 +95,40 @@ def plot_one(df, out: Path):
     fig.tight_layout()
     fig.savefig(out / "speedup_vs_k.png", dpi=150)
     plt.close(fig)
+
+    # 3b. total time vs K (largest size) and v2 speedup vs K for every size
+    log.info("step 4b: runtime_vs_k.png, speedup_vs_k_all_sizes.png")
+    fig, ax = plt.subplots(figsize=(7, 3.8))
+    for impl in impls_in(d):
+        s = d[d.impl == impl].sort_values("k")
+        ax.plot(s.k, s.total_ms_mean, marker="o", label=LABEL[impl])
+    ax.set(title=f"Total time vs K (number of colors), {side[big]}\u00b2 image", xlabel="K", ylabel="total time [ms]",
+           xscale="log", yscale="log", xticks=ks)
+    ax.set_xticklabels([str(k) for k in ks])
+    ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+    ax.grid(True, which="both", alpha=0.3)
+    ax.legend(fontsize=7, loc="upper left", bbox_to_anchor=(1.01, 1.0))
+    fig.tight_layout()
+    fig.savefig(out / "runtime_vs_k.png", dpi=150)
+    plt.close(fig)
+
+    v2 = df[df.impl == "shared"]
+    if not v2.empty:
+        fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
+        for ax, col, title in [(axes[0], "speedup_total", "GPU v2 speedup incl. transfers"),
+                               (axes[1], "speedup_compute", "GPU v2 speedup, compute only")]:
+            for p_ in sizes:
+                s = v2[v2.pixels == p_].sort_values("k")
+                ax.plot(s.k, s[col], marker="o", label=f"{side[p_]}\u00b2")
+            ax.set(title=title, xlabel="K (number of colors)", ylabel="x faster than CPU sequential", xscale="log",
+                   xticks=ks)
+            ax.set_xticklabels([str(k) for k in ks])
+            ax.xaxis.set_minor_locator(matplotlib.ticker.NullLocator())
+            ax.grid(True, alpha=0.3)
+            ax.legend(fontsize=7)
+        fig.tight_layout()
+        fig.savefig(out / "speedup_vs_k_all_sizes.png", dpi=150)
+        plt.close(fig)
 
     # 4. optimization steps (kernel time per variant), largest image
     gpu_rows = d[d.impl.isin(GPU)]

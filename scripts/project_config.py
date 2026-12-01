@@ -10,7 +10,8 @@ log = logging.getLogger("config")
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp", ".ppm"}
 
 DEFAULTS = {
-    "input": {"image_dir": "img", "images": [], "source": "images", "sizes": [512, 1024, 2048, 4096]},
+    "input": {"image_dir": "img", "images": [], "source": "images", "crop": False,
+              "sizes": [512, 1024, 2048, 4096]},
     "demo": {"image": "", "size": 1024, "k": 8},
     "benchmark": {"ks": [4, 8, 16, 32], "iters": 20, "runs": 5, "warmup": 1, "block": 256, "impl": "all",
                   "block_sizes": [64, 128, 256, 512, 1024]},

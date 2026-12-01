@@ -1,0 +1,91 @@
+[6311] kmeans_quant@127.0.0.1
+  void assign_shared_atomics<1>(const unsigned char *, int, int, unsigned char *, unsigned long long *, unsigned int *) (65523, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 7.5
+    Section: Command line profiler metrics
+    ------------------------------------------------------ ----------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    ------------------------------------------------------ ----------- ------------
+    dram__bytes_read.sum                                         Mbyte        74.98
+    gpu__time_duration.sum                                          ms         5.74
+    l1tex__data_pipe_lsu_wavefronts_mem_shared_op_atom.sum               56,335,770
+    lts__t_sectors_op_atom.sum                                  sector            0
+    lts__t_sectors_op_red.sum                                   sector      819,400
+    smsp__sass_inst_executed_op_global_red.sum                    inst      262,092
+    ------------------------------------------------------ ----------- ------------
+
+    Section: GPU Speed Of Light Throughput
+    ----------------------- ----------- ------------
+    Metric Name             Metric Unit Metric Value
+    ----------------------- ----------- ------------
+    DRAM Frequency                  Ghz         5.00
+    SM Frequency                    Mhz       585.00
+    Elapsed Cycles                cycle    3,355,449
+    Memory Throughput                 %        44.64
+    DRAM Throughput                   %         5.21
+    Duration                         ms         5.74
+    L1/TEX Cache Throughput           %        89.29
+    L2 Cache Throughput               %         1.94
+    SM Active Cycles              cycle    3,356,915
+    Compute (SM) Throughput           %        21.06
+    ----------------------- ----------- ------------
+
+    OPT   This workload exhibits low compute throughput and memory bandwidth utilization relative to the peak           
+          performance of this device. Achieved compute throughput and/or memory bandwidth below 60.0% of peak           
+          typically indicate latency issues. Look at Scheduler Statistics and Warp State Statistics for potential       
+          reasons.                                                                                                      
+
+    Section: Memory Workload Analysis
+    -------------------------------------- ----------- ------------
+    Metric Name                            Metric Unit Metric Value
+    -------------------------------------- ----------- ------------
+    Local Memory Spilling Requests                                0
+    Local Memory Spilling Request Overhead           %      no data
+    Memory Throughput                          Gbyte/s        16.67
+    Mem Busy                                         %        44.64
+    Max Bandwidth                                    %         7.90
+    L1/TEX Hit Rate                                  %        33.60
+    L2 Hit Rate                                      %        57.67
+    Mem Pipes Busy                                   %        21.06
+    -------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                   256
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                 65,523
+    Registers Per Thread             register/thread              33
+    Shared Memory Configuration Size           Kbyte           32.77
+    Driver Shared Memory Per Block        byte/block               0
+    Dynamic Shared Memory Per Block       byte/block             128
+    Static Shared Memory Per Block        byte/block               0
+    # SMs                                         SM              40
+    Stack Size                                                 1,024
+    Threads                                   thread      16,773,888
+    # TPCs                                                        20
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                              409.52
+    -------------------------------- --------------- ---------------
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Block Limit SM                        block           16
+    Block Limit Registers                 block            6
+    Block Limit Shared Mem                block          128
+    Block Limit Warps                     block            4
+    Theoretical Active Warps per SM        warp           32
+    Theoretical Occupancy                     %          100
+    Achieved Occupancy                        %        79.17
+    Achieved Active Warps Per SM           warp        25.33
+    ------------------------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 20.83%                                                                                    
+          The difference between calculated theoretical (100.0%) and measured achieved occupancy (79.2%) can be the     
+          result of warp scheduling overheads or workload imbalances during the kernel execution. Load imbalances can   
+          occur between warps within a block as well as across blocks of the same kernel. See the CUDA Best Practices   
+          Guide (https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#occupancy) for more details on     
+          optimizing occupancy.                                                                                         
+

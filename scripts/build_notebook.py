@@ -104,6 +104,7 @@ and the images, so a remote Colab kernel has everything).
 | 3 | Prepare inputs: every image in `img/` (or synthetic) at every size in the config |
 | 4 | Demo: one image, every implementation, **full step-by-step logs** |
 | 5 | Show the original, quantized images and extracted palettes |
+| 5b | Same image with every K (number of colors), for the report appendix |
 | 6 | Correctness: GPU vs CPU reference for every image, size and K |
 | 7 | Benchmark sweep (images × sizes × K) |
 | 8 | Result tables and plots |
@@ -247,6 +248,32 @@ plt.tight_layout()
 plt.savefig(f"results/demo/{DEMO_NAME}_comparison.png", dpi=150)
 plt.show()
 ''')
+
+    md(r"""
+## 5b. Effect of the number of colors K
+The same demo image quantized with every K from `[benchmark].ks`, using GPU v2. The images and palettes go to
+`results/demo_k/` and are used for the report's appendix figure.
+""")
+    code(r"""
+for k in B["ks"]:
+    log(f"step 5b: quantize {DEMO_NAME} at {DEMO_SIZE} with K={k} on GPU v2")
+    run(f"./build/kmeans_quant --input {INPUTS[DEMO_SIZE]} --k {k} --iters {B['iters']} --impl shared "
+        f"--block {B['block']} --runs 1 --warmup 0 --log-level 1 --no-verify --out-dir results/demo_k")
+ks_ = B["ks"]
+fig, axes = plt.subplots(2, len(ks_) + 1, figsize=(3.0 * (len(ks_) + 1), 4.6), squeeze=False,
+                         gridspec_kw={"height_ratios": [6, 0.6]})
+axes[0][0].imshow(Image.open(INPUTS[DEMO_SIZE])); axes[0][0].set_title("original")
+axes[1][0].axis("off")
+for col, k in enumerate(ks_, 1):
+    base = f"results/demo_k/{DEMO_NAME}_{DEMO_SIZE}_k{k}_shared"
+    axes[0][col].imshow(Image.open(base + ".ppm")); axes[0][col].set_title(f"K = {k}")
+    axes[1][col].imshow(Image.open(base + "_palette.ppm"), aspect="auto")
+for ax in axes.flat:
+    ax.set_xticks([]); ax.set_yticks([])
+plt.tight_layout()
+plt.savefig(f"results/demo_k/{DEMO_NAME}_k_gallery.png", dpi=150)
+plt.show()
+""")
 
     md(r"""
 ## 6. Correctness for every image, size and K

@@ -1,0 +1,94 @@
+[    0.063 s] [INFO ] [MAIN       ] step 1/7: config K=8 iters=20 runs=5 warmup=1 block=256 impls=[cpu,omp,naive,const,shared,soa]
+[    0.063 s] [INFO ] [MAIN       ]           device: Tesla T4 | compute capability 7.5 | 40 SMs | 14.6 GB global mem | 48 KB shared/block | CUDA runtime 13.0, driver 13.0
+[    0.066 s] [INFO ] [MAIN       ] step 2/7: loaded data/image_1024.ppm: 853x1230 = 1049190 pixels (3.00 MB)
+[    0.196 s] [INFO ] [GPU        ] CUDA context created in 130.4 ms (excluded from timings)
+[    0.196 s] [INFO ] [MAIN       ] step 3/7: CPU reference will come from the timed 'cpu' runs
+[    0.196 s] [INFO ] [MAIN       ] step 4/7: === implementation 'cpu': 1 warm-up + 5 timed runs ===
+[    0.196 s] [INFO ] [MAIN       ]   warm-up 1/1 (result discarded, logs muted)
+[    0.961 s] [INFO ] [CPU:seq    ] step 1/4: allocate labels (1049190 pixels) and centroid buffers (K=8)
+[    0.961 s] [INFO ] [CPU:seq    ] step 2/4: pick 8 initial centroids at fixed pixel positions
+[    0.961 s] [INFO ] [CPU:seq    ] step 3/4: run 20 iterations of assignment + update
+[    1.378 s] [INFO ] [CPU:seq    ] step 4/4: done. total 416.933 ms (assign 416.770 ms, update 0.003 ms)
+[    1.378 s] [INFO ] [MAIN       ]   run 1/5: total 416.933 ms, assign 416.770 ms
+[    1.798 s] [INFO ] [MAIN       ]   run 2/5: total 420.093 ms, assign 419.558 ms
+[    2.204 s] [INFO ] [MAIN       ]   run 3/5: total 405.911 ms, assign 405.757 ms
+[    2.599 s] [INFO ] [MAIN       ]   run 4/5: total 394.761 ms, assign 394.607 ms
+[    3.016 s] [INFO ] [MAIN       ]   run 5/5: total 417.046 ms, assign 416.887 ms
+[    3.016 s] [INFO ] [MAIN       ] step 4/7: === implementation 'omp': 1 warm-up + 5 timed runs ===
+[    3.016 s] [INFO ] [MAIN       ]   warm-up 1/1 (result discarded, logs muted)
+[    3.379 s] [INFO ] [CPU:omp    ] step 1/4: allocate labels and 2 per-thread partial-sum buffers (K=8)
+[    3.379 s] [INFO ] [CPU:omp    ] step 2/4: pick 8 initial centroids at fixed pixel positions
+[    3.379 s] [INFO ] [CPU:omp    ] step 3/4: run 20 iterations with 2 threads
+[    3.764 s] [INFO ] [CPU:omp    ] step 4/4: done. total 384.650 ms (assign 384.555 ms, update 0.004 ms)
+[    3.764 s] [INFO ] [MAIN       ]   run 1/5: total 384.650 ms, assign 384.555 ms
+[    4.135 s] [INFO ] [MAIN       ]   run 2/5: total 371.409 ms, assign 370.857 ms
+[    4.501 s] [INFO ] [MAIN       ]   run 3/5: total 365.824 ms, assign 365.669 ms
+[    4.877 s] [INFO ] [MAIN       ]   run 4/5: total 375.576 ms, assign 375.413 ms
+[    5.237 s] [INFO ] [MAIN       ]   run 5/5: total 360.547 ms, assign 360.395 ms
+[    5.238 s] [INFO ] [MAIN       ] step 4/7: === implementation 'naive': 1 warm-up + 5 timed runs ===
+[    5.238 s] [INFO ] [MAIN       ]   warm-up 1/1 (result discarded, logs muted)
+[    5.353 s] [INFO ] [GPU:naive  ] step 1/7: allocated device memory: image 3.00 MB, labels 1.00 MB, sums/counts 224 B
+[    5.353 s] [INFO ] [GPU:naive  ] step 2/7: copied image host->device (3.00 MB) in 0.741 ms (4.25 GB/s)
+[    5.353 s] [INFO ] [GPU:naive  ] step 3/7: keep interleaved RGB layout (no conversion)
+[    5.353 s] [INFO ] [GPU:naive  ] step 4/7: picked 8 initial centroids on host (same positions as CPU)
+[    5.353 s] [INFO ] [GPU:naive  ] step 5/7: run 20 iterations | grid=4099 blocks x 256 threads | shared mem 0 B/block | centroids in global memory, global atomics
+[    5.453 s] [INFO ] [GPU:naive  ] step 6/7: copied labels device->host (1.00 MB) in 0.276 ms
+[    5.453 s] [INFO ] [GPU:naive  ] step 7/7: freed device memory. total 100.674 ms | kernels 98.217 ms (4.911 ms/iter) | H2D 0.741 ms | D2H 0.276 ms | per-iter copies+update 0.690 ms
+[    5.453 s] [INFO ] [MAIN       ]   run 1/5: total 100.674 ms, kernels 98.217 ms
+[    5.544 s] [INFO ] [MAIN       ]   run 2/5: total 90.980 ms, kernels 88.202 ms
+[    5.626 s] [INFO ] [MAIN       ]   run 3/5: total 81.802 ms, kernels 79.552 ms
+[    5.691 s] [INFO ] [MAIN       ]   run 4/5: total 65.166 ms, kernels 62.906 ms
+[    5.756 s] [INFO ] [MAIN       ]   run 5/5: total 65.146 ms, kernels 62.894 ms
+[    5.756 s] [INFO ] [MAIN       ] step 4/7: === implementation 'const': 1 warm-up + 5 timed runs ===
+[    5.756 s] [INFO ] [MAIN       ]   warm-up 1/1 (result discarded, logs muted)
+[    5.822 s] [INFO ] [GPU:const  ] step 1/7: allocated device memory: image 3.00 MB, labels 1.00 MB, sums/counts 224 B
+[    5.823 s] [INFO ] [GPU:const  ] step 2/7: copied image host->device (3.00 MB) in 0.746 ms (4.22 GB/s)
+[    5.823 s] [INFO ] [GPU:const  ] step 3/7: keep interleaved RGB layout (no conversion)
+[    5.823 s] [INFO ] [GPU:const  ] step 4/7: picked 8 initial centroids on host (same positions as CPU)
+[    5.823 s] [INFO ] [GPU:const  ] step 5/7: run 20 iterations | grid=4099 blocks x 256 threads | shared mem 0 B/block | centroids in constant memory, global atomics
+[    5.887 s] [INFO ] [GPU:const  ] step 6/7: copied labels device->host (1.00 MB) in 0.288 ms
+[    5.887 s] [INFO ] [GPU:const  ] step 7/7: freed device memory. total 65.171 ms | kernels 62.888 ms (3.144 ms/iter) | H2D 0.746 ms | D2H 0.288 ms | per-iter copies+update 0.610 ms
+[    5.887 s] [INFO ] [MAIN       ]   run 1/5: total 65.171 ms, kernels 62.888 ms
+[    5.953 s] [INFO ] [MAIN       ]   run 2/5: total 65.740 ms, kernels 62.921 ms
+[    6.018 s] [INFO ] [MAIN       ]   run 3/5: total 65.126 ms, kernels 62.890 ms
+[    6.083 s] [INFO ] [MAIN       ]   run 4/5: total 65.115 ms, kernels 62.885 ms
+[    6.148 s] [INFO ] [MAIN       ]   run 5/5: total 65.116 ms, kernels 62.888 ms
+[    6.148 s] [INFO ] [MAIN       ] step 4/7: === implementation 'shared': 1 warm-up + 5 timed runs ===
+[    6.148 s] [INFO ] [MAIN       ]   warm-up 1/1 (result discarded, logs muted)
+[    6.153 s] [INFO ] [GPU:shared ] step 1/7: allocated device memory: image 3.00 MB, labels 1.00 MB, sums/counts 224 B
+[    6.154 s] [INFO ] [GPU:shared ] step 2/7: copied image host->device (3.00 MB) in 0.739 ms (4.26 GB/s)
+[    6.154 s] [INFO ] [GPU:shared ] step 3/7: keep interleaved RGB layout (no conversion)
+[    6.154 s] [INFO ] [GPU:shared ] step 4/7: picked 8 initial centroids on host (same positions as CPU)
+[    6.154 s] [INFO ] [GPU:shared ] step 5/7: run 20 iterations | grid=4099 blocks x 256 threads | shared mem 128 B/block | constant centroids, shared-memory block sums
+[    6.157 s] [INFO ] [GPU:shared ] step 6/7: copied labels device->host (1.00 MB) in 0.285 ms
+[    6.157 s] [INFO ] [GPU:shared ] step 7/7: freed device memory. total 4.370 ms | kernels 2.249 ms (0.112 ms/iter) | H2D 0.739 ms | D2H 0.285 ms | per-iter copies+update 0.510 ms
+[    6.157 s] [INFO ] [MAIN       ]   run 1/5: total 4.370 ms, kernels 2.249 ms
+[    6.162 s] [INFO ] [MAIN       ]   run 2/5: total 4.799 ms, kernels 2.271 ms
+[    6.166 s] [INFO ] [MAIN       ]   run 3/5: total 4.320 ms, kernels 2.245 ms
+[    6.171 s] [INFO ] [MAIN       ]   run 4/5: total 4.297 ms, kernels 2.253 ms
+[    6.175 s] [INFO ] [MAIN       ]   run 5/5: total 4.349 ms, kernels 2.247 ms
+[    6.175 s] [INFO ] [MAIN       ] step 4/7: === implementation 'soa': 1 warm-up + 5 timed runs ===
+[    6.175 s] [INFO ] [MAIN       ]   warm-up 1/1 (result discarded, logs muted)
+[    6.180 s] [INFO ] [GPU:soa    ] step 1/7: allocated device memory: image 3.00 MB (+ planar copy), labels 1.00 MB, sums/counts 224 B
+[    6.181 s] [INFO ] [GPU:soa    ] step 2/7: copied image host->device (3.00 MB) in 0.771 ms (4.08 GB/s)
+[    6.181 s] [INFO ] [GPU:soa    ] step 3/7: de-interleaved RGB -> R/G/B planes on GPU in 0.032 ms
+[    6.181 s] [INFO ] [GPU:soa    ] step 4/7: picked 8 initial centroids on host (same positions as CPU)
+[    6.181 s] [INFO ] [GPU:soa    ] step 5/7: run 20 iterations | grid=4099 blocks x 256 threads | shared mem 128 B/block | constant centroids, shared-memory block sums, planar layout
+[    6.184 s] [INFO ] [GPU:soa    ] step 6/7: copied labels device->host (1.00 MB) in 0.268 ms
+[    6.184 s] [INFO ] [GPU:soa    ] step 7/7: freed device memory. total 4.737 ms | kernels 2.274 ms (0.114 ms/iter) | H2D 0.771 ms | D2H 0.268 ms | per-iter copies+update 0.661 ms
+[    6.184 s] [INFO ] [MAIN       ]   run 1/5: total 4.737 ms, kernels 2.274 ms
+[    6.189 s] [INFO ] [MAIN       ]   run 2/5: total 4.902 ms, kernels 2.262 ms
+[    6.194 s] [INFO ] [MAIN       ]   run 3/5: total 4.473 ms, kernels 2.267 ms
+[    6.198 s] [INFO ] [MAIN       ]   run 4/5: total 4.489 ms, kernels 2.271 ms
+[    6.203 s] [INFO ] [MAIN       ]   run 5/5: total 4.479 ms, kernels 2.260 ms
+[    6.203 s] [INFO ] [MAIN       ] step 5/7: verifying every implementation against the sequential CPU reference (pass: labels >= 99.90% equal and |centroid diff| <= 1.000)
+[    6.218 s] [INFO ] [MAIN       ]   cpu     labels match 100.0000% | max centroid diff 0.00000 | max pixel diff 0 -> PASS
+[    6.232 s] [INFO ] [MAIN       ]   omp     labels match 100.0000% | max centroid diff 0.00000 | max pixel diff 0 -> PASS
+[    6.246 s] [INFO ] [MAIN       ]   naive   labels match 100.0000% | max centroid diff 0.00000 | max pixel diff 0 -> PASS
+[    6.260 s] [INFO ] [MAIN       ]   const   labels match 100.0000% | max centroid diff 0.00000 | max pixel diff 0 -> PASS
+[    6.275 s] [INFO ] [MAIN       ]   shared  labels match 100.0000% | max centroid diff 0.00000 | max pixel diff 0 -> PASS
+[    6.289 s] [INFO ] [MAIN       ]   soa     labels match 100.0000% | max centroid diff 0.00000 | max pixel diff 0 -> PASS
+[    6.289 s] [INFO ] [MAIN       ] step 6/7: summary (mean of 5 runs; speedups vs sequential CPU)
+[    6.289 s] [INFO ] [MAIN       ] step 7/7: no --out-dir given, images not saved
+[    6.289 s] [INFO ] [MAIN       ]           appended 6 rows to results/bench.csv
+[    6.289 s] [INFO ] [MAIN       ] finished: all implementations OK

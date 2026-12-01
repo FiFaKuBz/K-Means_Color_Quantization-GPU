@@ -1,0 +1,453 @@
+% CPE 393 GPU Programming, final project report (IEEE conference format).
+% Compile on Overleaf (pdfLaTeX) or locally with:  tectonic main.tex   (or latexmk -pdf main.tex)
+% Figures and tables are generated from results/ by:  python3 scripts/make_report_assets.py
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% pdfLaTeX (Overleaf default) gets Times from IEEEtran; XeTeX/Tectonic needs an OpenType Times clone.
+\usepackage{iftex}
+\ifTUTeX
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+                              ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \setmonofont{texgyrecursor}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+                              ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\else
+  \usepackage[T1]{fontenc}
+\fi
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+% IEEEtran prints "Abstract---" and "Index Terms---" (an em-dash). Use a colon instead.
+\usepackage{etoolbox}
+\patchcmd{\abstract}{---}{:\enspace}{}{\typeout{WARNING: could not patch abstract dash}}
+\patchcmd{\IEEEkeywords}{---}{:\enspace}{}{\typeout{WARNING: could not patch keywords dash}}
+
+\graphicspath{{figures/}}
+\input{tables/correctness_summary.tex}
+
+\newcommand{\RepoURL}{\url{https://github.com/FiFaKuBz/K-Means_Color_Quantization-GPU}}
+
+\lstset{basicstyle=\ttfamily\scriptsize, columns=fullflexible, keepspaces=true, frame=tb,
+        numbers=none, breaklines=true, keywordstyle=\bfseries, language=C++,
+        morekeywords={__global__,__shared__,__constant__,__syncthreads,atomicAdd,uint8_t}}
+
+\begin{document}
+
+\title{GPU-Accelerated K-Means Color Quantization for Images}
+
+\author{
+\IEEEauthorblockN{Nuttawut Simcharoen\IEEEauthorrefmark{1},
+Tanapat Namsomboon\IEEEauthorrefmark{1},
+Ponprathan Kuearung\IEEEauthorrefmark{1},
+Yanakorn Tangprakhon\IEEEauthorrefmark{1}}
+\IEEEauthorblockA{\IEEEauthorrefmark{1}Department of Computer Engineering,
+King Mongkut's University of Technology Thonburi, Bangkok, Thailand\\
+Student IDs: 66070501019, 66070501022, 66070501036, 66070501071\\
+Code: \RepoURL}
+}
+
+\maketitle
+
+\begin{abstract}
+Color quantization reduces an image to a palette of $K$ representative colors, and K-Means clustering
+is a common method for selecting that palette. Because every iteration compares each pixel with every
+centroid, a sequential implementation requires 7.3\,s for a 16.8-megapixel image with $K=8$ and 20
+iterations. We accelerate the assignment step on the GPU with one thread per pixel and keep the image
+resident in device memory across iterations. A baseline kernel that accumulates cluster sums with
+global atomic operations achieves only a $7\times$ speedup over the CPU, and profiling shows that it is
+limited by the serialization of atomics on $K$ addresses. Accumulating per-block partial sums in shared
+memory reduces global atomic traffic by a factor of 78 and accelerates the kernel by $23\times$ relative
+to the baseline kernel. On an NVIDIA T4, the optimized implementation is up to $364\times$ faster than
+the sequential CPU including all data transfers, and up to $659\times$ faster for the compute step
+alone. In all \CorrRuns{} verification runs, the labels agree with the CPU reference for 100\,\% of the
+pixels.
+\end{abstract}
+
+\begin{IEEEkeywords}
+CUDA, K-Means, color quantization, atomic operations, shared memory, performance analysis
+\end{IEEEkeywords}
+
+% =====================================================================================
+\section{Introduction}
+Color quantization replaces the colors of an image with a small palette of $K$ representative colors.
+Applications include extracting dominant colors for ``search by color'' in e-commerce, storing images
+in limited-palette formats such as GIF and PNG-8, preparing artwork for printing with a small number of
+inks, and producing poster or cartoon effects in camera applications~\cite{heckbert1982}. A widely
+used approach is to cluster the pixels in RGB space with K-Means~\cite{lloyd1982}.
+
+The cost of K-Means grows with $N \cdot K \cdot I$ for $N$ pixels and $I$ iterations. A single-threaded
+CPU implementation requires 7.3\,s for one 16.8-megapixel image at $K=8$ and 25.4\,s at $K=32$, which is
+too slow for large collections or video.
+
+The nearest-centroid search for each pixel is independent of all other pixels, which makes the
+assignment step well suited to data-parallel execution on a GPU. The centroid update is more difficult
+to parallelize, since a large number of threads must accumulate their colors into only $K$ sums. We
+initially expected the distance computation to dominate the run time; our measurements show instead
+that this reduction determines performance. K-Means is an established GPU benchmark~\cite{rodinia},
+and staged reduction through shared memory is the standard technique for many-to-few
+accumulation~\cite{harris}. We develop four GPU versions (v0 to v3), each adding one optimization,
+verify each against the CPU reference, and use Nsight Systems and Nsight Compute to explain why only one
+of the optimizations is effective.
+
+% =====================================================================================
+\section{Problem and CPU Baseline}
+\label{sec:baseline}
+Given pixels $\mathbf{x}_i \in \{0,\dots,255\}^3$ for $i=1,\dots,N$ and initial centroids
+$\mathbf{c}_1,\dots,\mathbf{c}_K$, Lloyd's algorithm~\cite{lloyd1982} alternates between two steps:
+\begin{align}
+\ell_i &= \arg\min_{j} \lVert \mathbf{x}_i - \mathbf{c}_j \rVert_2^2 &&\text{(assignment)}\\
+\mathbf{c}_j &= \frac{1}{|S_j|}\sum_{i\in S_j} \mathbf{x}_i,\;\; S_j=\{i:\ell_i=j\} &&\text{(update)}
+\end{align}
+The quantized image is obtained by replacing each pixel with the color of its assigned centroid.
+
+The reference implementation is a single-threaded C++17 program compiled with \texttt{-O2}. To ensure
+that all versions start from identical conditions, the $K$ initial centroids are taken from fixed pixel
+positions, namely the middle pixel of each of $K$ equal partitions of the pixel array. During the
+assignment step, the color of each pixel is added to a 64-bit integer sum and a counter for the
+selected cluster. The update step divides each sum by its count, and an empty cluster retains its
+previous centroid. A fixed number of iterations ($I=20$) is used so that all versions perform the same
+work. A second CPU baseline uses OpenMP with private per-thread partial sums.
+
+% =====================================================================================
+\section{CUDA Design}
+\label{sec:design}
+The assignment step costs $O(NK)$ per iteration, whereas the update costs only $O(K)$. We therefore
+execute the assignment step on the GPU and perform the update on the host. The image is transferred to
+the device once and remains there for all iterations. In each iteration, the host resets the device
+sums, uploads the $K$ centroids and launches the assignment kernel; after the kernel completes, it
+copies back the $3K$ sums and $K$ counts and computes the new centroids. The label array, one byte per
+pixel, is transferred back after the final iteration.
+
+The kernel uses one thread per pixel, 256 threads per block, and a one-dimensional grid of
+$\lceil N/256\rceil$ blocks (65\,523 blocks for the largest image). Each thread loads its pixel,
+evaluates all $K$ centroids, writes the index of the nearest one, and adds its color to the
+corresponding sums.
+
+The GPU results are designed to be identical to the CPU results rather than approximately equal. The
+sums are integers (64-bit in global memory and 32-bit within a block), so their values do not depend on
+the order in which atomic operations are applied. Distances are computed in single precision with a
+fixed order of operations. On the GPU, \texttt{\_\_fmul\_rn} and \texttt{\_\_fadd\_rn} prevent the
+compiler from contracting them into fused multiply-add instructions, and the CPU code is compiled with
+\texttt{-ffp-contract=off}. Consequently, both implementations round identically and select the same
+centroid even when two distances are nearly equal. Ties are resolved in favor of the lower cluster
+index on both platforms.
+
+\textbf{v0 (baseline kernel).} The centroids are stored in global memory, and each thread performs four
+global \texttt{atomicAdd} operations (red, green, blue and count) on the sums of its cluster. For the
+largest image with $K=8$, this amounts to 67 million atomic operations directed at only 32 addresses.
+
+\textbf{v1 (constant memory).} The centroids are copied into \texttt{\_\_constant\_\_} memory with
+\texttt{cudaMemcpyToSymbol}. In the distance loop, all threads of a warp read the same centroid
+simultaneously, which allows the constant cache to serve the request to the entire warp in a single
+transaction~\cite{cudaguide}.
+
+\textbf{v2 (shared-memory reduction).} Each block first accumulates its $4K$ partial sums in shared
+memory using shared-memory atomics. After a barrier, threads $0$ to $K-1$ each add the totals of one
+cluster to global memory (Listing~\ref{lst:v2}). This reduces the number of global atomic operations
+from $4N$ to at most $4K\lceil N/256\rceil$. Since a single block sum cannot exceed
+$1024 \times 255 < 2^{32}$, 32-bit counters in shared memory cannot overflow.
+
+\begin{lstlisting}[caption={Core of the v2 assignment kernel.},label={lst:v2},float=t]
+extern __shared__ unsigned s[]; // 3K sums, K counts
+for (int t = threadIdx.x; t < 4*k; t += blockDim.x)
+  s[t] = 0;
+__syncthreads();
+int i = blockIdx.x * blockDim.x + threadIdx.x;
+if (i < n) {
+  unsigned r = pix[3*i], g = pix[3*i+1];
+  unsigned b = pix[3*i+2];
+  int j = nearest(r, g, b, k); // constant mem.
+  labels[i] = j;
+  atomicAdd(&s[3*j], r);   atomicAdd(&s[3*j+1], g);
+  atomicAdd(&s[3*j+2], b); atomicAdd(&s[3*k+j], 1u);
+}
+__syncthreads();
+for (int t = threadIdx.x; t < k; t += blockDim.x) {
+  if (s[3*k+t] == 0) continue;
+  atomicAdd(&counts[t], s[3*k+t]);
+  for (int c = 0; c < 3; ++c)    // 64-bit global sums
+    atomicAdd(&sums[3*t+c], (ull)s[3*t+c]);
+}
+\end{lstlisting}
+
+\textbf{v3 (planar layout).} The input image is stored in interleaved order (RGBRGB\ldots), so in v0 to
+v2 adjacent threads read bytes that are three positions apart. In v3, a separate kernel converts the
+image once into three planes (RRR\ldots, GGG\ldots, BBB\ldots), so that each of the three loads issued
+by a warp accesses 32 contiguous bytes. The assignment kernel is otherwise identical to v2.
+
+% =====================================================================================
+\section{Experimental Method}
+\label{sec:method}
+\textbf{Environment.} All reported experiments were conducted on a Google Colab virtual machine
+equipped with an NVIDIA Tesla T4 GPU (Turing architecture, compute capability 7.5, 40 SMs, 16\,GB of
+memory, 48\,KB of shared memory per block, at most 1024 resident threads per SM) and CUDA 13.0. Device
+code was compiled with \texttt{nvcc} using \texttt{-O2} and \texttt{-arch=sm\_75}, and host code with
+\texttt{g++} using \texttt{-O2}, \texttt{-std=c++17}, \texttt{-ffp-contract=off} and
+\texttt{-fopenmp}. The virtual machine provides two CPU threads, which the OpenMP version used.
+
+\textbf{Inputs.} A single photograph of $461\times665$ pixels was resized with Lanczos filtering, with
+its aspect ratio preserved, to four sizes containing approximately $512^2$, $1024^2$, $2048^2$ and
+$4096^2$ pixels ($426\times615$, $853\times1230$, $1705\times2460$ and $3410\times4919$, i.e., 0.26 to
+16.8 million pixels). Throughout this report, each size is denoted by the side of the square with the
+same number of pixels; for example, $1024^2$ denotes the $853\times1230$ image. All test images are therefore
+upscaled. Unless otherwise stated, we used $K \in \{4, 8, 16, 32\}$,
+20 iterations and 256 threads per block.
+
+\textbf{Correctness.} All versions start from the same centroids, and each result is compared with the
+sequential CPU result for every size and value of $K$. A run is considered correct if at least
+99.9\,\% of the labels agree and no centroid differs by more than 1.0 color level. We additionally
+report the maximum per-channel difference between the output images.
+
+\textbf{Timing.} CPU time is measured with \texttt{std::chrono}. Two GPU times are reported. Kernel
+time is measured with CUDA events around each assignment kernel and summed over the 20 iterations.
+Total time is the wall-clock time from the first \texttt{cudaMalloc} to the completion of the last
+\texttt{cudaFree}; it therefore includes the image upload, the per-iteration centroid and sum
+transfers, the host-side update, the label download and, for v3, the layout conversion. The CUDA
+context is created beforehand, and each configuration runs one untimed warm-up and five timed runs
+(mean and standard deviation reported). \emph{Total} speedup is CPU time over GPU total time;
+\emph{compute} speedup is the CPU assignment-loop time over the GPU kernel time.
+
+\textbf{Profiling.} Nsight Systems~\cite{nsight} was used to record a timeline of all GPU versions for
+the $4096^2$ image and $K=8$, and Nsight Compute was used to collect throughput, occupancy and
+atomic-operation counters for one launch of each kernel.
+
+% =====================================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Correctness}
+All \CorrPass{} of the \CorrRuns{} verification runs passed (5 implementations, 4 image sizes and 4
+values of $K$). In every run, \CorrMinMatch\,\% of the labels agreed with the reference, the maximum
+centroid difference was \CorrMaxCentroid{}, and the output images differed by \CorrMaxPixel{} color
+levels. The results are therefore identical to the reference rather than merely within tolerance, as
+intended by the design: integer accumulation is independent of the order of atomic operations, and
+both platforms round the distances identically. Appendix~\ref{app:impl} (Fig.~\ref{fig:implgallery}) shows the outputs of all six implementations side by
+side.
+
+\subsection{Overall performance}
+\input{tables/tab_times.tex}
+
+Table~\ref{tab:times} and Fig.~\ref{fig:runtime} report the execution times for $K=8$. All versions
+scale approximately linearly with the number of pixels. Including all transfers, the shared-memory
+version (v2) is $81\times$ faster than the CPU at $512^2$ and $114\times$ faster at $4096^2$
+(Fig.~\ref{fig:speedup}). For the compute step alone, the speedup ranges from $167\times$ to
+$256\times$. The total speedup increases with image size because fixed costs, such as kernel launches
+and the 20 host round trips, are amortized over a larger number of pixels.
+
+The baseline kernels v0 and v1 achieve only $5\times$ to $7\times$ at $K=8$. With only two threads
+available, the OpenMP version achieves between $0.7\times$ and $1.3\times$, and its run-to-run
+variation reaches 30\,\%. The sequential CPU times themselves vary by up to 22\,\% between runs on this
+shared virtual machine, which should be considered when comparing individual speedup values.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_runtime}
+\caption{Total time as a function of image size for $K=8$ and 20 iterations (logarithmic scales).
+Points show the mean of 5 runs and error bars one standard deviation. GPU times include memory
+allocation and all transfers.}
+\label{fig:runtime}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_speedup}
+\caption{Speedup over the sequential CPU for $K=8$. (a) Including all transfers. (b) Compute step only,
+comparing the CPU assignment loop with the GPU kernel.}
+\label{fig:speedup}
+\end{figure}
+
+\subsection{Effect of the number of colors}
+$K$ determines both the visual quality and the amount of work. Appendix~\ref{app:k}
+(Fig.~\ref{fig:kgallery}) shows that $K=4$ collapses large regions into flat tones, while larger $K$
+preserves progressively more shading.
+
+\input{tables/tab_speedup_k.tex}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_speedup_k}
+\caption{Speedup of GPU v2 over the sequential CPU as a function of the number of colors $K$, for each
+image size. (a) Including all transfers. (b) Compute step only.}
+\label{fig:speedupk}
+\end{figure}
+
+For the CPU, the cost of the assignment step is proportional to $K$: for the $4096^2$ image, the
+sequential time grows from 4.56\,s at $K=4$ to 25.4\,s at $K=32$, a factor of 5.6. The total time of GPU
+v2 grows only from 61.6\,ms to 76.6\,ms over the same range, a factor of 1.2, because the distance loop
+is a small part of the kernel time (Section~\ref{sec:opt}). Consequently, the speedup increases with $K$
+for every image size (Table~\ref{tab:speedupk} and Fig.~\ref{fig:speedupk}). For the $4096^2$ image, the
+total speedup rises from $74\times$ at $K=4$ to $331\times$ at $K=32$, and the compute speedup from
+$109\times$ to $461\times$. The highest values are $364\times$ in total at $2048^2$ and $K=32$, and
+$659\times$ for the compute step at $1024^2$ and $K=32$.
+
+\subsection{Effect of each optimization}
+\label{sec:opt}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_kernel_vs_k}
+\caption{Assignment time per iteration as a function of $K$ for the $4096^2$ image. The baseline kernels
+become \emph{faster} as $K$ increases, which indicates that atomic contention, rather than distance
+computation, is the bottleneck.}
+\label{fig:kernelk}
+\end{figure}
+
+\input{tables/tab_ncu.tex}
+
+\textbf{v0 is limited by atomic contention.} For the $4096^2$ image and $K=8$, one iteration of v0
+takes 50.5\,ms. Nsight Compute (Table~\ref{tab:ncu}) records 63.7 million L2 reduction sectors, about
+four per pixel, while memory throughput reaches only 3.5\,\% of peak and SM throughput 2.8\,\%. The GPU
+is therefore largely idle while atomic operations on a small number of addresses are serialized in the
+L2 cache. Fig.~\ref{fig:kernelk} supports this interpretation: v0 becomes \emph{faster} as $K$
+increases, from 49.5\,ms per iteration at $K=4$ to 26.3\,ms at $K=32$. The number of atomic operations
+is unchanged, but they are distributed over more addresses and conflict less often. If distance
+computation were the bottleneck, a larger $K$ would increase the run time.
+
+\textbf{v1 yields no improvement at large sizes.} For the $2048^2$ and $4096^2$ images, the kernel
+times of v0 and v1 differ by less than 2\,\% (for example, 1009.3\,ms versus 1009.0\,ms over 20
+iterations at $4096^2$, $K=8$). Because the centroids occupy only $3K$ floating-point values, v0 already
+reads them from cache, and these reads are not a limiting factor. At $512^2$ and $1024^2$, v1 was up to
+34\,\% faster; however, v0 also showed a large run-to-run variation at these sizes (up to 24\,\%), and
+we did not investigate this difference further.
+
+\textbf{v2 removes the global bottleneck.} Accumulating per-block sums in shared memory reduces global
+reductions from 63.7 million to 0.82 million L2 sectors, a factor of 78. The time per iteration falls
+from 50.5\,ms to 2.19\,ms, a $23\times$ improvement, which is consistent with the Nsight Systems median
+kernel durations of 50.5\,ms and 1.97\,ms. The bottleneck consequently moves into the SM: L1/TEX
+throughput, which includes shared-memory traffic, rises to 89.4\,\% with 56.3 million shared-memory
+atomic wavefronts, while DRAM throughput is only 4.8\,\%. v2 is thus limited by contention on its
+shared-memory counters. This also accounts for the moderate increase of its run time with $K$, from
+2.08\,ms to 2.75\,ms per iteration, since a larger $K$ lengthens both the distance loop and the final
+flush.
+
+\textbf{v3 brings no further gain.} The planar layout was 1.7\,\% \emph{slower} than v2 for the
+$4096^2$ image (44.48\,ms versus 43.74\,ms). The profile shows that global loads were not a limiting
+factor: both versions use only about 5\,\% of the DRAM bandwidth. In the interleaved layout, the three
+byte loads of a warp fall within the same 96 bytes and are more often served by the L1 cache (58.4\,\%
+hit rate, compared with 33.6\,\% for v3). The layout conversion therefore adds a 0.48\,ms kernel and a
+second 48\,MB buffer without any benefit. This result illustrates that an optimization is effective
+only when it addresses the measured bottleneck.
+
+\subsection{Breakdown of the total time}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_breakdown}
+\caption{Breakdown of the total time of GPU v2 for each image size at $K=8$. The value below each bar
+is the total time.}
+\label{fig:breakdown}
+\end{figure}
+
+Fig.~\ref{fig:breakdown} shows how the total time of v2 is distributed. For the $4096^2$ image, the
+total time of 64.3\,ms consists of 43.7\,ms of kernel execution (68\,\%), 10.8\,ms for uploading the
+48\,MB image (17\,\%), 3.4\,ms for downloading the 16\,MB of labels (5\,\%), approximately 5.6\,ms for
+memory allocation and deallocation (9\,\%), and 0.8\,ms for the 20 per-iteration round trips (1\,\%).
+The upload achieves only 4.7\,GB/s because it is performed from pageable host memory, well below the
+available PCIe bandwidth. Together, the transfers and allocation account for the difference between
+the total speedup ($114\times$) and the compute speedup ($167\times$). For the $512^2$ image, the
+kernels account for only 32\,\% of the 2.19\,ms total, and per-iteration synchronization becomes the
+largest component at 35\,\%. This confirms the expectation stated in our proposal that overhead limits
+the benefit for small images.
+
+\subsection{Block size}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_block}
+\caption{Kernel time per iteration as a function of the number of threads per block ($4096^2$ image,
+$K=8$).}
+\label{fig:block}
+\end{figure}
+% Appendix figures: defined here so LaTeX can place them at the top of the last page.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_k_gallery}
+\caption{Test image at the $1024^2$ size ($853\times1230$) and the quantized output of GPU v2 for $K=4$,
+8, 16 and 32, with the extracted palette below each image. The outputs are identical for the CPU and
+GPU implementations.}
+\label{fig:kgallery}
+\end{figure*}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_impl_gallery}
+\caption{Input image at the $1024^2$ size ($853\times1230$) and the output of each implementation for
+$K=8$, with the extracted palette below each image. All six results are identical.}
+\label{fig:implgallery}
+\end{figure*}
+
+Larger blocks result in fewer blocks and therefore fewer flushes to global memory, but on the T4 this
+has little effect (Fig.~\ref{fig:block}). The v2 kernel time varies by less than 6\,\% between 64 and
+1024 threads per block, with the minimum of 2.29\,ms per iteration at our default of 256 threads and the
+maximum of 2.41\,ms at 1024 threads. Because a T4 SM holds at most 1024 resident threads, every tested
+block size reaches a theoretical occupancy of 100\,\%; and because v2 is limited by shared-memory
+atomics rather than by the global flush, reducing the number of blocks does not help. The run time of
+v0 is independent of block size (50.5\,ms per iteration in all cases), which is consistent with a
+bottleneck in the L2 cache rather than in the SMs.
+
+% =====================================================================================
+\section{Discussion and Limitations}
+\textbf{Comparison with a second GPU.} An earlier run of the same benchmark on an NVIDIA L4 (Ada
+Lovelace, 58 SMs), using square-cropped versions of the same photograph with the same pixel counts,
+produced identical correctness results and larger speedups. For the $4096^2$ image and $K=8$, the v0
+kernel took 42.0\,ms per iteration on the L4 against 50.5\,ms on the T4 ($1.2\times$), whereas the v2
+kernel took 0.62\,ms against 2.19\,ms ($3.5\times$). The L2-atomic-bound baseline therefore gains little
+from the newer GPU, while the shared-atomic-bound v2 kernel gains substantially. On the L4, v2 was
+$68\times$ faster than v0 and $210\times$ faster than the CPU in total. These L4 figures come from a
+separate run with a different host CPU and are given for comparison only.
+
+\textbf{Limitations and future work.} The evaluation uses a single upscaled photograph; images with
+a different color distribution could change the level of atomic contention. CPU timings on the shared
+virtual machine vary by up to 22\,\%, and Nsight Compute locks clocks and replays kernels, so its
+durations (Table~\ref{tab:ncu}) are used only for counts and ratios. All runs use 20 iterations and a
+deterministic initialization to keep the work identical, whereas a production implementation would stop
+at convergence. The remaining costs suggest clear next steps: pinned host memory and CUDA streams for
+the transfers, a GPU-side centroid update to remove the per-iteration round trip, and warp-level
+aggregation (e.g., \texttt{\_\_match\_any\_sync}) to reduce the shared-memory atomic contention that
+now limits v2.
+
+% =====================================================================================
+
+\section{Conclusion}
+We accelerated K-Means color quantization with CUDA and verified every GPU result against a sequential
+reference; all results were identical. Profiling revealed that the baseline kernel was limited not by
+distance computation but by contention among millions of atomic operations on $K$ sums. Constant
+memory and a planar data layout targeted costs that were not significant at large image sizes and
+provided no benefit there. Per-block reduction in shared memory eliminated 98.7\,\% of the global
+atomic traffic and accelerated the kernel by $23\times$. For the $4096^2$ image, the final
+implementation is $114\times$ faster than the CPU at $K=8$ and $331\times$ faster at $K=32$, including
+all data transfers. The kernel is now limited by shared-memory atomics, which is the most promising
+target for further optimization.
+
+% =====================================================================================
+\appendices
+\section{Quantized Output for Different Numbers of Colors}
+\label{app:k}
+Fig.~\ref{fig:kgallery} shows the test image at the $1024^2$ size quantized with each value of $K$ used
+in the experiments, together with the extracted palettes. All images were produced by GPU v2 with 20
+iterations from the same initial centroid positions.
+
+\section{Output of Each Implementation}
+\label{app:impl}
+Fig.~\ref{fig:implgallery} compares the output of all six implementations for the $1024^2$ size with
+$K=8$. All outputs and palettes are pixel-for-pixel identical to the sequential CPU reference, as
+reported in Section~\ref{sec:results}.
+
+% =====================================================================================
+\begin{thebibliography}{00}
+\bibitem{lloyd1982} S.~P. Lloyd, ``Least squares quantization in PCM,'' \emph{IEEE Trans. Inf. Theory},
+vol.~28, no.~2, pp.~129--137, 1982.
+\bibitem{heckbert1982} P.~Heckbert, ``Color image quantization for frame buffer display,''
+\emph{Computer Graphics (Proc. SIGGRAPH)}, vol.~16, no.~3, pp.~297--307, 1982.
+\bibitem{rodinia} S.~Che \emph{et al.}, ``Rodinia: A benchmark suite for heterogeneous computing,'' in
+\emph{Proc. IEEE Int. Symp. Workload Characterization (IISWC)}, 2009, pp.~44--54.
+\bibitem{harris} M.~Harris, ``Optimizing parallel reduction in CUDA,'' NVIDIA Developer Technology, 2007.
+\bibitem{cudaguide} NVIDIA, \emph{CUDA C++ Programming Guide}, version 13.0, 2025.
+\bibitem{nsight} NVIDIA, \emph{Nsight Compute and Nsight Systems Documentation}, 2025.
+\end{thebibliography}
+
+\end{document}

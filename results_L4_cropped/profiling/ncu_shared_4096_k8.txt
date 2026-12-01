@@ -1,0 +1,94 @@
+[13423] kmeans_quant@127.0.0.1
+  void assign_shared_atomics<0>(const unsigned char *, int, int, unsigned char *, unsigned long long *, unsigned int *) (65536, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.9
+    Section: Command line profiler metrics
+    ------------------------------------------------------ ----------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    ------------------------------------------------------ ----------- ------------
+    dram__bytes_read.sum                                         Mbyte        59.76
+    gpu__time_duration.sum                                          ms         1.47
+    l1tex__data_pipe_lsu_wavefronts_mem_shared_op_atom.sum               51,421,765
+    lts__t_sectors_op_atom.sum                                  sector            0
+    lts__t_sectors_op_red.sum                                   sector      262,144
+    smsp__sass_inst_executed_op_global_red.sum                    inst      262,144
+    ------------------------------------------------------ ----------- ------------
+
+    Section: GPU Speed Of Light Throughput
+    ----------------------- ----------- ------------
+    Metric Name             Metric Unit Metric Value
+    ----------------------- ----------- ------------
+    DRAM Frequency                  Ghz         6.24
+    SM Frequency                    Mhz       806.49
+    Elapsed Cycles                cycle    1,193,726
+    Memory Throughput                 %        80.45
+    DRAM Throughput                   %        15.27
+    Duration                         ms         1.47
+    L1/TEX Cache Throughput           %        80.69
+    L2 Cache Throughput               %         5.41
+    SM Active Cycles              cycle    1,180,184
+    Compute (SM) Throughput           %        41.25
+    ----------------------- ----------- ------------
+
+    INF   This workload is utilizing greater than 80.0% of the available compute or memory performance of the device.   
+          To further improve performance, work will likely need to be shifted from the most utilized to another unit.   
+          Start by analyzing L1 in the Memory Workload Analysis section.                                                
+
+    Section: Memory Workload Analysis
+    -------------------------------------- ----------- ------------
+    Metric Name                            Metric Unit Metric Value
+    -------------------------------------- ----------- ------------
+    Local Memory Spilling Requests                                0
+    Local Memory Spilling Request Overhead           %      no data
+    Memory Throughput                          Gbyte/s        45.78
+    Mem Busy                                         %        80.45
+    Max Bandwidth                                    %        15.46
+    L1/TEX Hit Rate                                  %        63.58
+    L2 Persisting Size                           Mbyte         9.44
+    L2 Compression Success Rate                      %            0
+    L2 Compression Ratio                                          0
+    L2 Compression Input Sectors                sector            0
+    L2 Hit Rate                                      %        33.40
+    Mem Pipes Busy                                   %        41.25
+    -------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                   256
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                 65,536
+    Registers Per Thread             register/thread              32
+    Shared Memory Configuration Size           Kbyte           16.38
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block       byte/block             128
+    Static Shared Memory Per Block        byte/block               0
+    # SMs                                         SM              58
+    Stack Size                                                 1,024
+    Threads                                   thread      16,777,216
+    # TPCs                                                        29
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                              188.32
+    -------------------------------- --------------- ---------------
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Block Limit SM                        block           24
+    Block Limit Registers                 block            8
+    Block Limit Shared Mem                block           14
+    Block Limit Warps                     block            6
+    Theoretical Active Warps per SM        warp           48
+    Theoretical Occupancy                     %          100
+    Achieved Occupancy                        %        83.09
+    Achieved Active Warps Per SM           warp        39.88
+    ------------------------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 16.91%                                                                                    
+          The difference between calculated theoretical (100.0%) and measured achieved occupancy (83.1%) can be the     
+          result of warp scheduling overheads or workload imbalances during the kernel execution. Load imbalances can   
+          occur between warps within a block as well as across blocks of the same kernel. See the CUDA Best Practices   
+          Guide (https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#occupancy) for more details on     
+          optimizing occupancy.                                                                                         
+

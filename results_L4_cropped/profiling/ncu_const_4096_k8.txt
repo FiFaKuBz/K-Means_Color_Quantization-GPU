@@ -1,0 +1,95 @@
+[13344] kmeans_quant@127.0.0.1
+  void assign_global_atomics<1>(const unsigned char *, int, const float *, int, unsigned char *, unsigned long long *, unsigned int *) (65536, 1, 1)x(256, 1, 1), Context 1, Stream 7, Device 0, CC 8.9
+    Section: Command line profiler metrics
+    ------------------------------------------------------ ----------- ------------
+    Metric Name                                            Metric Unit Metric Value
+    ------------------------------------------------------ ----------- ------------
+    dram__bytes_read.sum                                         Mbyte        71.48
+    gpu__time_duration.sum                                          ms        94.19
+    l1tex__data_pipe_lsu_wavefronts_mem_shared_op_atom.sum                        0
+    lts__t_sectors_op_atom.sum                                  sector            0
+    lts__t_sectors_op_red.sum                                   sector   67,108,864
+    smsp__sass_inst_executed_op_global_red.sum                    inst    2,097,152
+    ------------------------------------------------------ ----------- ------------
+
+    Section: GPU Speed Of Light Throughput
+    ----------------------- ----------- -------------
+    Metric Name             Metric Unit  Metric Value
+    ----------------------- ----------- -------------
+    DRAM Frequency                  Ghz          6.24
+    SM Frequency                    Mhz        808.90
+    Elapsed Cycles                cycle    76,755,929
+    Memory Throughput                 %          3.69
+    DRAM Throughput                   %          0.28
+    Duration                         ms         94.19
+    L1/TEX Cache Throughput           %          3.08
+    L2 Cache Throughput               %          3.69
+    SM Active Cycles              cycle 76,145,752.34
+    Compute (SM) Throughput           %          1.82
+    ----------------------- ----------- -------------
+
+    OPT   This workload exhibits low compute throughput and memory bandwidth utilization relative to the peak           
+          performance of this device. Achieved compute throughput and/or memory bandwidth below 60.0% of peak           
+          typically indicate latency issues. Look at Scheduler Statistics and Warp State Statistics for potential       
+          reasons.                                                                                                      
+
+    Section: Memory Workload Analysis
+    -------------------------------------- ----------- ------------
+    Metric Name                            Metric Unit Metric Value
+    -------------------------------------- ----------- ------------
+    Local Memory Spilling Requests                                0
+    Local Memory Spilling Request Overhead           %      no data
+    Memory Throughput                          Mbyte/s       840.98
+    Mem Busy                                         %         3.69
+    Max Bandwidth                                    %         3.66
+    L1/TEX Hit Rate                                  %         4.89
+    L2 Persisting Size                           Mbyte         9.44
+    L2 Compression Success Rate                      %            0
+    L2 Compression Ratio                                          0
+    L2 Compression Input Sectors                sector            0
+    L2 Hit Rate                                      %        97.72
+    Mem Pipes Busy                                   %         1.82
+    -------------------------------------- ----------- ------------
+
+    Section: Launch Statistics
+    -------------------------------- --------------- ---------------
+    Metric Name                          Metric Unit    Metric Value
+    -------------------------------- --------------- ---------------
+    Block Size                                                   256
+    Function Cache Configuration                     CachePreferNone
+    Grid Size                                                 65,536
+    Registers Per Thread             register/thread              28
+    Shared Memory Configuration Size           Kbyte           16.38
+    Driver Shared Memory Per Block       Kbyte/block            1.02
+    Dynamic Shared Memory Per Block       byte/block               0
+    Static Shared Memory Per Block        byte/block               0
+    # SMs                                         SM              58
+    Stack Size                                                 1,024
+    Threads                                   thread      16,777,216
+    # TPCs                                                        29
+    Enabled TPC IDs                                              all
+    Uses Green Context                                             0
+    Waves Per SM                                              188.32
+    -------------------------------- --------------- ---------------
+
+    Section: Occupancy
+    ------------------------------- ----------- ------------
+    Metric Name                     Metric Unit Metric Value
+    ------------------------------- ----------- ------------
+    Block Limit SM                        block           24
+    Block Limit Registers                 block            8
+    Block Limit Shared Mem                block           16
+    Block Limit Warps                     block            6
+    Theoretical Active Warps per SM        warp           48
+    Theoretical Occupancy                     %          100
+    Achieved Occupancy                        %        68.22
+    Achieved Active Warps Per SM           warp        32.75
+    ------------------------------- ----------- ------------
+
+    OPT   Est. Local Speedup: 31.78%                                                                                    
+          The difference between calculated theoretical (100.0%) and measured achieved occupancy (68.2%) can be the     
+          result of warp scheduling overheads or workload imbalances during the kernel execution. Load imbalances can   
+          occur between warps within a block as well as across blocks of the same kernel. See the CUDA Best Practices   
+          Guide (https://docs.nvidia.com/cuda/cuda-c-best-practices-guide/index.html#occupancy) for more details on     
+          optimizing occupancy.                                                                                         
+

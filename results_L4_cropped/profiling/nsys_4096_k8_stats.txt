@@ -1,0 +1,142 @@
+[    0.295 s] [INFO ] [MAIN       ] step 1/7: config K=8 iters=20 runs=1 warmup=0 block=256 impls=[naive,const,shared,soa]
+[    0.295 s] [INFO ] [MAIN       ]           device: NVIDIA L4 | compute capability 8.9 | 58 SMs | 22.0 GB global mem | 48 KB shared/block | CUDA runtime 13.0, driver 13.0
+[    0.329 s] [INFO ] [MAIN       ] step 2/7: loaded data/image_4096.ppm: 4096x4096 = 16777216 pixels (48.00 MB)
+[    0.438 s] [INFO ] [GPU        ] CUDA context created in 108.3 ms (excluded from timings)
+[    0.438 s] [INFO ] [MAIN       ] step 3/7: CPU reference will come from the timed 'cpu' runs (verification off)
+[    0.438 s] [INFO ] [MAIN       ] step 4/7: === implementation 'naive': 0 warm-up + 1 timed runs ===
+[    0.438 s] [INFO ] [GPU:naive  ] step 1/7: allocated device memory: image 48.00 MB, labels 16.00 MB, sums/counts 224 B
+[    0.449 s] [INFO ] [GPU:naive  ] step 2/7: copied image host->device (48.00 MB) in 10.728 ms (4.69 GB/s)
+[    0.449 s] [INFO ] [GPU:naive  ] step 3/7: keep interleaved RGB layout (no conversion)
+[    0.449 s] [INFO ] [GPU:naive  ] step 4/7: picked 8 initial centroids on host (same positions as CPU)
+[    0.449 s] [INFO ] [GPU:naive  ] step 5/7: run 20 iterations | grid=65536 blocks x 256 threads | shared mem 0 B/block | centroids in global memory, global atomics
+[    1.284 s] [INFO ] [GPU:naive  ] step 6/7: copied labels device->host (16.00 MB) in 3.352 ms
+[    1.286 s] [INFO ] [GPU:naive  ] step 7/7: freed device memory. total 847.686 ms | kernels 821.972 ms (41.099 ms/iter) | H2D 10.728 ms | D2H 3.352 ms | per-iter copies+update 1.355 ms
+[    1.286 s] [INFO ] [MAIN       ]   run 1/1: total 847.686 ms, kernels 821.972 ms
+[    1.286 s] [INFO ] [MAIN       ] step 4/7: === implementation 'const': 0 warm-up + 1 timed runs ===
+[    1.286 s] [INFO ] [GPU:const  ] step 1/7: allocated device memory: image 48.00 MB, labels 16.00 MB, sums/counts 224 B
+[    1.297 s] [INFO ] [GPU:const  ] step 2/7: copied image host->device (48.00 MB) in 10.876 ms (4.63 GB/s)
+[    1.297 s] [INFO ] [GPU:const  ] step 3/7: keep interleaved RGB layout (no conversion)
+[    1.297 s] [INFO ] [GPU:const  ] step 4/7: picked 8 initial centroids on host (same positions as CPU)
+[    1.297 s] [INFO ] [GPU:const  ] step 5/7: run 20 iterations | grid=65536 blocks x 256 threads | shared mem 0 B/block | centroids in constant memory, global atomics
+[    2.131 s] [INFO ] [GPU:const  ] step 6/7: copied labels device->host (16.00 MB) in 3.397 ms
+[    2.133 s] [INFO ] [GPU:const  ] step 7/7: freed device memory. total 847.437 ms | kernels 821.498 ms (41.075 ms/iter) | H2D 10.876 ms | D2H 3.397 ms | per-iter copies+update 1.354 ms
+[    2.133 s] [INFO ] [MAIN       ]   run 1/1: total 847.437 ms, kernels 821.498 ms
+[    2.133 s] [INFO ] [MAIN       ] step 4/7: === implementation 'shared': 0 warm-up + 1 timed runs ===
+[    2.133 s] [INFO ] [GPU:shared ] step 1/7: allocated device memory: image 48.00 MB, labels 16.00 MB, sums/counts 224 B
+[    2.144 s] [INFO ] [GPU:shared ] step 2/7: copied image host->device (48.00 MB) in 10.769 ms (4.67 GB/s)
+[    2.144 s] [INFO ] [GPU:shared ] step 3/7: keep interleaved RGB layout (no conversion)
+[    2.144 s] [INFO ] [GPU:shared ] step 4/7: picked 8 initial centroids on host (same positions as CPU)
+[    2.144 s] [INFO ] [GPU:shared ] step 5/7: run 20 iterations | grid=65536 blocks x 256 threads | shared mem 128 B/block | constant centroids, shared-memory block sums
+[    2.169 s] [INFO ] [GPU:shared ] step 6/7: copied labels device->host (16.00 MB) in 3.261 ms
+[    2.171 s] [INFO ] [GPU:shared ] step 7/7: freed device memory. total 37.470 ms | kernels 12.349 ms (0.617 ms/iter) | H2D 10.769 ms | D2H 3.261 ms | per-iter copies+update 0.815 ms
+[    2.171 s] [INFO ] [MAIN       ]   run 1/1: total 37.470 ms, kernels 12.349 ms
+[    2.171 s] [INFO ] [MAIN       ] step 4/7: === implementation 'soa': 0 warm-up + 1 timed runs ===
+[    2.171 s] [INFO ] [GPU:soa    ] step 1/7: allocated device memory: image 48.00 MB (+ planar copy), labels 16.00 MB, sums/counts 224 B
+[    2.182 s] [INFO ] [GPU:soa    ] step 2/7: copied image host->device (48.00 MB) in 10.807 ms (4.66 GB/s)
+[    2.182 s] [INFO ] [GPU:soa    ] step 3/7: de-interleaved RGB -> R/G/B planes on GPU in 0.339 ms
+[    2.182 s] [INFO ] [GPU:soa    ] step 4/7: picked 8 initial centroids on host (same positions as CPU)
+[    2.182 s] [INFO ] [GPU:soa    ] step 5/7: run 20 iterations | grid=65536 blocks x 256 threads | shared mem 128 B/block | constant centroids, shared-memory block sums, planar layout
+[    2.207 s] [INFO ] [GPU:soa    ] step 6/7: copied labels device->host (16.00 MB) in 3.219 ms
+[    2.209 s] [INFO ] [GPU:soa    ] step 7/7: freed device memory. total 38.092 ms | kernels 12.521 ms (0.626 ms/iter) | H2D 10.807 ms | D2H 3.219 ms | per-iter copies+update 0.819 ms
+[    2.209 s] [INFO ] [MAIN       ]   run 1/1: total 38.092 ms, kernels 12.521 ms
+[    2.209 s] [INFO ] [MAIN       ] step 5/7: verification skipped (--no-verify)
+[    2.209 s] [INFO ] [MAIN       ] step 6/7: summary (mean of 1 runs; speedups vs sequential CPU)
+
+Image image_4096 (4096x4096, 16777216 px), K=8, iters=20, runs=1
+impl       total[ms]        std    compute[ms]    H2D[ms]    D2H[ms]  spd_total   spd_comp    labels% verify
+naive        847.686      0.000        821.972     10.728      3.352      0.00x      0.00x        nan -
+const        847.437      0.000        821.498     10.876      3.397      0.00x      0.00x        nan -
+shared        37.470      0.000         12.349     10.769      3.261      0.00x      0.00x        nan -
+soa           38.092      0.000         12.521     10.807      3.219      0.00x      0.00x        nan -
+compute = CPU assignment step time / GPU kernel time (summed over iterations); total includes allocation, transfers and per-iteration copies.
+
+[    2.209 s] [INFO ] [MAIN       ] step 7/7: no --out-dir given, images not saved
+[    2.209 s] [INFO ] [MAIN       ] finished: all implementations OK
+Collecting data...
+Generating '/tmp/nsys-report-492b.qdstrm'
+[1/8] [0%                          ] nsys_4096_k8.nsys-rep[1/8] [0%                          ] nsys_4096_k8.nsys-rep[1/8] [=17%                        ] nsys_4096_k8.nsys-rep[1/8] [==19%                       ] nsys_4096_k8.nsys-rep[1/8] [==20%                       ] nsys_4096_k8.nsys-rep[1/8] [==21%                       ] nsys_4096_k8.nsys-rep[1/8] [===22%                      ] nsys_4096_k8.nsys-rep[1/8] [===23%                      ] nsys_4096_k8.nsys-rep[1/8] [=====31%                    ] nsys_4096_k8.nsys-rep[1/8] [=====32%                    ] nsys_4096_k8.nsys-rep[1/8] [==========47%               ] nsys_4096_k8.nsys-rep[1/8] [===================79%      ] nsys_4096_k8.nsys-rep[1/8] [========================100%] nsys_4096_k8.nsys-rep[1/8] [========================100%] nsys_4096_k8.nsys-rep
+[2/8] [0%                          ] nsys_4096_k8.sqlite[2/8] [1%                          ] nsys_4096_k8.sqlite[2/8] [2%                          ] nsys_4096_k8.sqlite[2/8] [3%                          ] nsys_4096_k8.sqlite[2/8] [4%                          ] nsys_4096_k8.sqlite[2/8] [5%                          ] nsys_4096_k8.sqlite[2/8] [6%                          ] nsys_4096_k8.sqlite[2/8] [7%                          ] nsys_4096_k8.sqlite[2/8] [8%                          ] nsys_4096_k8.sqlite[2/8] [9%                          ] nsys_4096_k8.sqlite[2/8] [10%                         ] nsys_4096_k8.sqlite[2/8] [11%                         ] nsys_4096_k8.sqlite[2/8] [12%                         ] nsys_4096_k8.sqlite[2/8] [13%                         ] nsys_4096_k8.sqlite[2/8] [14%                         ] nsys_4096_k8.sqlite[2/8] [=15%                        ] nsys_4096_k8.sqlite[2/8] [=16%                        ] nsys_4096_k8.sqlite[2/8] [=17%                        ] nsys_4096_k8.sqlite[2/8] [==18%                       ] nsys_4096_k8.sqlite[2/8] [==19%                       ] nsys_4096_k8.sqlite[2/8] [==20%                       ] nsys_4096_k8.sqlite[2/8] [==21%                       ] nsys_4096_k8.sqlite[2/8] [===22%                      ] nsys_4096_k8.sqlite[2/8] [===23%                      ] nsys_4096_k8.sqlite[2/8] [===24%                      ] nsys_4096_k8.sqlite[2/8] [====25%                     ] nsys_4096_k8.sqlite[2/8] [====26%                     ] nsys_4096_k8.sqlite[2/8] [====27%                     ] nsys_4096_k8.sqlite[2/8] [====28%                     ] nsys_4096_k8.sqlite[2/8] [=====29%                    ] nsys_4096_k8.sqlite[2/8] [=====30%                    ] nsys_4096_k8.sqlite[2/8] [=====31%                    ] nsys_4096_k8.sqlite[2/8] [=====32%                    ] nsys_4096_k8.sqlite[2/8] [======33%                   ] nsys_4096_k8.sqlite[2/8] [======34%                   ] nsys_4096_k8.sqlite[2/8] [======35%                   ] nsys_4096_k8.sqlite[2/8] [=======36%                  ] nsys_4096_k8.sqlite[2/8] [=======37%                  ] nsys_4096_k8.sqlite[2/8] [=======38%                  ] nsys_4096_k8.sqlite[2/8] [=======39%                  ] nsys_4096_k8.sqlite[2/8] [========40%                 ] nsys_4096_k8.sqlite[2/8] [========41%                 ] nsys_4096_k8.sqlite[2/8] [========42%                 ] nsys_4096_k8.sqlite[2/8] [=========43%                ] nsys_4096_k8.sqlite[2/8] [=========44%                ] nsys_4096_k8.sqlite[2/8] [=========45%                ] nsys_4096_k8.sqlite[2/8] [=========46%                ] nsys_4096_k8.sqlite[2/8] [==========47%               ] nsys_4096_k8.sqlite[2/8] [==========48%               ] nsys_4096_k8.sqlite[2/8] [==========49%               ] nsys_4096_k8.sqlite[2/8] [===========50%              ] nsys_4096_k8.sqlite[2/8] [===========51%              ] nsys_4096_k8.sqlite[2/8] [===========52%              ] nsys_4096_k8.sqlite[2/8] [===========53%              ] nsys_4096_k8.sqlite[2/8] [============54%             ] nsys_4096_k8.sqlite[2/8] [============55%             ] nsys_4096_k8.sqlite[2/8] [============56%             ] nsys_4096_k8.sqlite[2/8] [============57%             ] nsys_4096_k8.sqlite[2/8] [=============58%            ] nsys_4096_k8.sqlite[2/8] [=============59%            ] nsys_4096_k8.sqlite[2/8] [=============60%            ] nsys_4096_k8.sqlite[2/8] [==============61%           ] nsys_4096_k8.sqlite[2/8] [==============62%           ] nsys_4096_k8.sqlite[2/8] [==============63%           ] nsys_4096_k8.sqlite[2/8] [==============64%           ] nsys_4096_k8.sqlite[2/8] [===============65%          ] nsys_4096_k8.sqlite[2/8] [===============66%          ] nsys_4096_k8.sqlite[2/8] [===============67%          ] nsys_4096_k8.sqlite[2/8] [================68%         ] nsys_4096_k8.sqlite[2/8] [================69%         ] nsys_4096_k8.sqlite[2/8] [================70%         ] nsys_4096_k8.sqlite[2/8] [================71%         ] nsys_4096_k8.sqlite[2/8] [=================72%        ] nsys_4096_k8.sqlite[2/8] [=================73%        ] nsys_4096_k8.sqlite[2/8] [=================74%        ] nsys_4096_k8.sqlite[2/8] [==================75%       ] nsys_4096_k8.sqlite[2/8] [==================76%       ] nsys_4096_k8.sqlite[2/8] [==================77%       ] nsys_4096_k8.sqlite[2/8] [==================78%       ] nsys_4096_k8.sqlite[2/8] [===================79%      ] nsys_4096_k8.sqlite[2/8] [===================80%      ] nsys_4096_k8.sqlite[2/8] [===================81%      ] nsys_4096_k8.sqlite[2/8] [===================82%      ] nsys_4096_k8.sqlite[2/8] [====================83%     ] nsys_4096_k8.sqlite[2/8] [====================84%     ] nsys_4096_k8.sqlite[2/8] [====================85%     ] nsys_4096_k8.sqlite[2/8] [=====================86%    ] nsys_4096_k8.sqlite[2/8] [=====================87%    ] nsys_4096_k8.sqlite[2/8] [=====================88%    ] nsys_4096_k8.sqlite[2/8] [=====================89%    ] nsys_4096_k8.sqlite[2/8] [======================90%   ] nsys_4096_k8.sqlite[2/8] [======================91%   ] nsys_4096_k8.sqlite[2/8] [======================92%   ] nsys_4096_k8.sqlite[2/8] [=======================93%  ] nsys_4096_k8.sqlite[2/8] [=======================94%  ] nsys_4096_k8.sqlite[2/8] [=======================95%  ] nsys_4096_k8.sqlite[2/8] [=======================96%  ] nsys_4096_k8.sqlite[2/8] [========================97% ] nsys_4096_k8.sqlite[2/8] [========================98% ] nsys_4096_k8.sqlite[2/8] [========================99% ] nsys_4096_k8.sqlite[2/8] [========================100%] nsys_4096_k8.sqlite[2/8] [========================100%] nsys_4096_k8.sqlite
+SKIPPED: /content/kmeans_project/results/profiling/nsys_4096_k8.sqlite does not contain NV Tools Extension (NVTX) data.
+[3/8] Executing 'nvtx_sum' stats report
+[4/8] Executing 'osrt_sum' stats report
+
+ Time (%)  Total Time (ns)  Num Calls    Avg (ns)      Med (ns)     Min (ns)   Max (ns)    StdDev (ns)            Name         
+ --------  ---------------  ---------  ------------  -------------  --------  -----------  ------------  ----------------------
+     95.2    2,088,748,508         29  72,025,810.6  100,141,797.0     1,857  285,809,687  61,112,673.3  poll                  
+      4.1       90,358,435        544     166,100.1       11,253.0     1,093   15,199,353     708,824.2  ioctl                 
+      0.5       10,318,335         12     859,861.3        2,170.0     1,392   10,290,463   2,969,869.7  read                  
+      0.1        1,749,433         25      69,977.3       11,512.0     8,780    1,168,257     230,313.2  mmap64                
+      0.0          779,947          9      86,660.8       64,109.0    31,637      328,586      93,203.2  sem_timedwait         
+      0.0          366,728         43       8,528.6        7,648.0     2,089       29,308       4,662.2  open64                
+      0.0          202,868         37       5,482.9        3,160.0     1,215       20,453       4,941.6  fopen                 
+      0.0          194,541         18      10,807.8        6,578.0     2,689       65,831      14,373.0  mmap                  
+      0.0          142,108          2      71,054.0       71,054.0    60,019       82,089      15,605.8  pthread_create        
+      0.0          120,516          1     120,516.0      120,516.0   120,516      120,516           0.0  pthread_cond_wait     
+      0.0           95,047         15       6,336.5        5,102.0     2,468       13,955       3,572.0  munmap                
+      0.0           60,700         10       6,070.0        6,205.5     4,273        7,269       1,107.0  write                 
+      0.0           45,698         22       2,077.2        1,410.0     1,006        8,947       1,831.6  fclose                
+      0.0           39,289          1      39,289.0       39,289.0    39,289       39,289           0.0  fgets                 
+      0.0           30,567          6       5,094.5        5,421.5     1,704        7,849       2,427.1  open                  
+      0.0           25,196          8       3,149.5        1,832.0     1,085       11,759       3,549.9  close                 
+      0.0           19,173          2       9,586.5        9,586.5     7,011       12,162       3,642.3  socket                
+      0.0           13,900          3       4,633.3        5,235.0     2,660        6,005       1,751.8  pipe2                 
+      0.0           10,457          1      10,457.0       10,457.0    10,457       10,457           0.0  connect               
+      0.0            5,237          1       5,237.0        5,237.0     5,237        5,237           0.0  pthread_cond_broadcast
+      0.0            4,895          1       4,895.0        4,895.0     4,895        4,895           0.0  fflush                
+      0.0            4,688          4       1,172.0        1,094.0     1,047        1,453         189.4  fputc                 
+      0.0            4,467          2       2,233.5        2,233.5     1,808        2,659         601.7  fwrite                
+      0.0            2,288          2       1,144.0        1,144.0     1,038        1,250         149.9  fcntl                 
+      0.0            1,623          1       1,623.0        1,623.0     1,623        1,623           0.0  bind                  
+      0.0            1,242          1       1,242.0        1,242.0     1,242        1,242           0.0  listen                
+
+[5/8] Executing 'cuda_api_sum' stats report
+
+ Time (%)  Total Time (ns)  Num Calls    Avg (ns)    Med (ns)   Min (ns)   Max (ns)    StdDev (ns)                Name             
+ --------  ---------------  ---------  ------------  ---------  --------  -----------  ------------  ------------------------------
+     93.5    1,725,247,323        168  10,269,329.3  599,380.0    10,878   43,547,123  17,356,547.2  cudaMemcpy                    
+      6.2      115,037,942         19   6,054,628.5  193,455.0     4,299  108,296,786  24,762,483.7  cudaFree                      
+      0.1        1,296,702         81      16,008.7   10,093.0     5,213      256,491      29,844.1  cudaLaunchKernel              
+      0.1        1,191,099         18      66,172.2   63,997.0     3,328      171,190      50,725.5  cudaMalloc                    
+      0.0          629,160        178       3,534.6    2,627.0     1,853       19,557       2,643.2  cudaEventRecord               
+      0.0          599,479          9      66,608.8   65,446.0     4,489      283,857      88,667.7  cudaEventSynchronize          
+      0.0          574,196        160       3,588.7    2,651.0     1,804       25,057       2,622.8  cudaMemsetAsync               
+      0.0          364,128         60       6,068.8    4,635.5     4,035       18,288       2,844.9  cudaMemcpyToSymbolAsync       
+      0.0          136,677          1     136,677.0  136,677.0   136,677      136,677           0.0  cuLibraryLoadData             
+      0.0          116,941         20       5,847.1    5,588.0     4,811       10,321       1,136.8  cudaMemcpyAsync               
+      0.0           49,935          5       9,987.0    6,526.0     6,277       23,790       7,719.3  cudaDeviceSynchronize         
+      0.0           25,490          8       3,186.3    2,221.0       569       10,932       3,544.0  cudaEventCreate               
+      0.0           20,616         81         254.5      178.0       123          820         149.4  cuKernelGetName               
+      0.0           12,272          8       1,534.0    1,453.5       518        2,732       1,046.2  cudaEventDestroy              
+      0.0            3,887          5         777.4      745.0       698          957         103.2  cuLibraryGetKernel            
+      0.0            3,355          1       3,355.0    3,355.0     3,355        3,355           0.0  cudaGetDeviceProperties_v12000
+      0.0              721          1         721.0      721.0       721          721           0.0  cuModuleGetLoadingMode        
+
+[6/8] Executing 'cuda_gpu_kern_sum' stats report
+
+ Time (%)  Total Time (ns)  Instances    Avg (ns)      Med (ns)     Min (ns)    Max (ns)   StdDev (ns)                                                  Name                                                
+ --------  ---------------  ---------  ------------  ------------  ----------  ----------  -----------  ----------------------------------------------------------------------------------------------------
+     49.3      821,194,098         20  41,059,704.9  40,754,227.0  40,569,106  43,535,707    747,652.4  void assign_global_atomics<(bool)0>(const unsigned char *, int, const float *, int, unsigned char *…
+     49.3      821,113,810         20  41,055,690.5  40,752,771.5  40,560,051  43,528,219    748,560.9  void assign_global_atomics<(bool)1>(const unsigned char *, int, const float *, int, unsigned char *…
+      0.7       12,319,108         20     615,955.4     621,105.5     590,433     632,706     14,497.0  void assign_shared_atomics<(bool)1>(const unsigned char *, int, int, unsigned char *, unsigned long…
+      0.7       12,123,554         20     606,177.7     611,137.5     578,849     624,705     14,831.0  void assign_shared_atomics<(bool)0>(const unsigned char *, int, int, unsigned char *, unsigned long…
+      0.0          284,192          1     284,192.0     284,192.0     284,192     284,192          0.0  deinterleave_rgb(const unsigned char *, unsigned char *, int)                                       
+
+[7/8] Executing 'cuda_gpu_mem_time_sum' stats report
+
+ Time (%)  Total Time (ns)  Count  Avg (ns)   Med (ns)  Min (ns)   Max (ns)   StdDev (ns)           Operation          
+ --------  ---------------  -----  ---------  --------  --------  ----------  -----------  ----------------------------
+     77.6       42,218,326     84  502,599.1     384.0       352  10,611,102  2,258,224.2  [CUDA memcpy Host-to-Device]
+     22.2       12,075,649    164   73,632.0   1,152.0     1,120   3,035,689    459,692.2  [CUDA memcpy Device-to-Host]
+      0.2           85,568    160      534.8     352.0       320       1,056        294.2  [CUDA memset]               
+
+[8/8] Executing 'cuda_gpu_mem_size_sum' stats report
+
+ Total (MB)  Count  Avg (MB)  Med (MB)  Min (MB)  Max (MB)  StdDev (MB)           Operation          
+ ----------  -----  --------  --------  --------  --------  -----------  ----------------------------
+    201.334     84     2.397     0.000     0.000    50.332       10.783  [CUDA memcpy Host-to-Device]
+     67.127    164     0.409     0.000     0.000    16.777        2.596  [CUDA memcpy Device-to-Host]
+      0.018    160     0.000     0.000     0.000     0.000        0.000  [CUDA memset]               
+
+Generated:
+	/content/kmeans_project/results/profiling/nsys_4096_k8.nsys-rep
+	/content/kmeans_project/results/profiling/nsys_4096_k8.sqlite

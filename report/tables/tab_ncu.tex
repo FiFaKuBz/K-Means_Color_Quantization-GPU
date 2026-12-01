@@ -1,0 +1,24 @@
+\begin{table}[t]
+\centering
+\caption{Nsight Compute metrics for one assignment-kernel launch (4096$^2$ image, K\,=\,8). Nsight Compute locks clocks and replays the kernel, so durations are longer than in normal runs; counts and ratios are what we compare.}
+\label{tab:ncu}
+\setlength{\tabcolsep}{3pt}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lrrrr}
+\toprule
+Metric & v0 naive & v1 const & v2 shared & v3 soa \\
+\midrule
+Duration under profiler [ms] & 92.93 & 92.91 & 5.74 & 5.74 \\
+Global RED instructions (warp) & 2.10\,M & 2.10\,M & 262\,k & 262\,k \\
+L2 RED sectors & 63.66\,M & 63.66\,M & 819\,k & 819\,k \\
+Shared-mem. atomic wavefronts & 0 & 0 & 56.34\,M & 56.34\,M \\
+DRAM read [MB] & 74.6 & 74.7 & 66.6 & 75.0 \\
+Memory throughput [\%] & 3.5 & 3.3 & 44.7 & 44.6 \\
+L1/TEX throughput [\%] & 7.0 & 6.7 & 89.4 & 89.3 \\
+DRAM throughput [\%] & 0.3 & 0.3 & 4.8 & 5.2 \\
+SM throughput [\%] & 2.8 & 3.4 & 21.1 & 21.1 \\
+L1/TEX hit rate [\%] & 19.8 & 5.1 & 58.4 & 33.6 \\
+Achieved occupancy [\%] & 87.8 & 81.5 & 79.3 & 79.2 \\
+\bottomrule
+\end{tabular}}
+\end{table}
