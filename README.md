@@ -8,10 +8,10 @@ Repository: https://github.com/FiFaKuBz/K-Means_Color_Quantization-GPU
 
 | Student ID | Name | Contribution |
 |---|---|---|
-| 66070501019 | Nuttawut Simcharoen | _TODO_ |
-| 66070501022 | Tanapat Namsomboon | _TODO_ |
-| 66070501036 | Ponprathan Kuearung | _TODO_ |
-| 66070501071 | Yanakorn Tangprakhon | _TODO_ |
+| 66070501019 | Nuttawut Simcharoen | Documentation: IEEE report, presentation slides and script |
+| 66070501022 | Tanapat Namsomboon | Code: CPU baselines, CUDA kernels (v0 to v3), benchmarks and profiling |
+| 66070501036 | Ponprathan Kuearung | Documentation: IEEE report, presentation slides and script |
+| 66070501071 | Yanakorn Tangprakhon | Code: CPU baselines, CUDA kernels (v0 to v3), benchmarks and profiling |
 
 ## Implementations
 
